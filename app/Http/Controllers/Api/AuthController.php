@@ -8,21 +8,25 @@ use App\Http\Requests\Auth\LoginRequest;
 use App\Http\Requests\Auth\RegisterRequest;
 use App\Http\Requests\Auth\UpdateProfileRequest;
 use App\Http\Requests\Auth\VerifyOtpRequest;
+use App\Http\Resources\AuthUserResource;
 use App\Models\OtpCode;
 use App\Models\User;
+use App\Services\Auth\PhoneAuthService;
 use App\Services\BalanceService;
 use App\Services\SmsService;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Storage;
 use Illuminate\Support\Facades\Hash;
+use Laravel\Sanctum\PersonalAccessToken;
 use Throwable;
 
 class AuthController extends Controller
 {
     public function __construct(
         private readonly SmsService $smsService,
-        private readonly BalanceService $balanceService
+        private readonly BalanceService $balanceService,
+        private readonly PhoneAuthService $phoneAuth,
     ) {}
 
     public function register(RegisterRequest $request): JsonResponse
@@ -99,7 +103,7 @@ class AuthController extends Controller
         return response()->json([
             'message' => 'Muvaffaqiyatli kirildi',
             'token' => $token,
-            'user' => $user,
+            'user' => new AuthUserResource($user),
         ]);
     }
 
@@ -138,7 +142,7 @@ class AuthController extends Controller
         return response()->json([
             'message' => 'Telefon raqam muvaffaqiyatli tasdiqlandi',
             'token' => $token,
-            'user' => $user,
+            'user' => new AuthUserResource($user),
         ]);
     }
 
@@ -154,7 +158,7 @@ class AuthController extends Controller
     public function user(Request $request): JsonResponse
     {
         return response()->json([
-            'user' => $request->user(),
+            'user' => new AuthUserResource($request->user()),
             'app_config' => [
                 'balance_topup_enabled' => filter_var(env('BALANCE_TOPUP_ENABLED', true), FILTER_VALIDATE_BOOLEAN),
             ],
@@ -169,7 +173,7 @@ class AuthController extends Controller
 
         return response()->json([
             'message' => 'Profil muvaffaqiyatli yangilandi',
-            'user' => $request->user()->fresh(),
+            'user' => new AuthUserResource($request->user()->fresh()),
         ]);
     }
 
@@ -210,24 +214,36 @@ class AuthController extends Controller
 
         return response()->json([
             'message' => 'Profil rasmi muvaffaqiyatli yuklandi',
-            'user' => $user->fresh(),
+            'user' => new AuthUserResource($user->fresh()),
         ]);
     }
 
+    /**
+     * Parol o'rnatish / o'zgartirish.
+     * Joriy parol faqat user paroli bo'lsa va "parolni unutdim" oynasi ochiq bo'lmasa talab qilinadi.
+     */
     public function changePassword(ChangePasswordRequest $request): JsonResponse
     {
-        if (!Hash::check($request->current_password, $request->user()->password)) {
-            return response()->json([
-                'message' => 'Joriy parol noto\'g\'ri',
-            ], 422);
+        $user = $request->user();
+        $token = $user->currentAccessToken();
+        $tokenId = $token instanceof PersonalAccessToken ? (int) $token->id : null;
+
+        if (!$this->phoneAuth->canSetPasswordWithoutCurrent($user, $tokenId)) {
+            if (!$request->filled('current_password')) {
+                return response()->json(['message' => 'Joriy parolni kiriting'], 422);
+            }
+
+            if (!Hash::check($request->current_password, $user->password)) {
+                return response()->json(['message' => 'Joriy parol noto\'g\'ri'], 422);
+            }
         }
 
-        $request->user()->update([
-            'password' => $request->password,
-        ]);
+        $hadPassword = $user->hasPassword();
+        $this->phoneAuth->setPassword($user, $request->password, $tokenId);
 
         return response()->json([
-            'message' => 'Parol muvaffaqiyatli o\'zgartirildi',
+            'message' => $hadPassword ? 'Parol muvaffaqiyatli o\'zgartirildi' : 'Parol o\'rnatildi',
+            'user' => new AuthUserResource($user->fresh()),
         ]);
     }
 

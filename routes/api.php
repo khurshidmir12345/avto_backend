@@ -12,6 +12,7 @@ use App\Http\Controllers\Api\FavoriteController;
 use App\Http\Controllers\Api\ReportController;
 use App\Http\Controllers\Api\TelegramController;
 use App\Http\Controllers\Api\PageViewController;
+use App\Http\Controllers\Api\PhoneAuthController;
 use App\Http\Controllers\Api\TelegramChannelController;
 use App\Http\Controllers\Api\UserTelegramChannelController;
 use App\Http\Controllers\TelegramWebhookController;
@@ -34,6 +35,13 @@ Route::prefix('auth')->group(function () {
         Route::post('/login', [AuthController::class, 'login']);
         Route::post('/verify-otp', [AuthController::class, 'verifyOtp']);
     });
+
+    // Yangi kirish oqimi: telefon -> parol yoki SMS kod
+    Route::middleware('throttle:10,1')->group(function () {
+        Route::post('/phone', [PhoneAuthController::class, 'check']);
+        Route::post('/otp/verify', [PhoneAuthController::class, 'verifyOtp']);
+    });
+    Route::post('/otp/send', [PhoneAuthController::class, 'sendOtp'])->middleware('throttle:3,1');
 
     Route::middleware('auth:sanctum')->group(function () {
         Route::get('/user', [AuthController::class, 'user']);

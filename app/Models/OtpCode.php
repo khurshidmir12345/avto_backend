@@ -9,6 +9,7 @@ class OtpCode extends Model
     protected $fillable = [
         'phone',
         'code',
+        'attempts',
         'used',
         'expires_at',
     ];
@@ -16,6 +17,7 @@ class OtpCode extends Model
     protected function casts(): array
     {
         return [
+            'attempts' => 'integer',
             'used' => 'boolean',
             'expires_at' => 'datetime',
         ];

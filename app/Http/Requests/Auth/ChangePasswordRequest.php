@@ -14,7 +14,7 @@ class ChangePasswordRequest extends FormRequest
     public function rules(): array
     {
         return [
-            'current_password' => ['required', 'string'],
+            'current_password' => ['nullable', 'string'],
             'password' => ['required', 'string', 'min:8', 'confirmed'],
         ];
     }
@@ -22,7 +22,6 @@ class ChangePasswordRequest extends FormRequest
     public function messages(): array
     {
         return [
-            'current_password.required' => 'Joriy parolni kiriting',
             'password.required' => 'Yangi parolni kiriting',
             'password.min' => 'Yangi parol kamida 8 ta belgidan iborat bo\'lishi kerak',
             'password.confirmed' => 'Parollar mos kelmadi',

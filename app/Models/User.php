@@ -174,6 +174,16 @@ class User extends Authenticatable implements FilamentUser
         return rtrim(config('app.url'), '/') . '/media/' . ltrim($this->avatar_path, '/');
     }
 
+    public function hasPassword(): bool
+    {
+        return !empty($this->getAuthPassword());
+    }
+
+    public function isPhoneVerified(): bool
+    {
+        return $this->phone_verified_at !== null;
+    }
+
     public function getAvatarIconAttribute(): ?string
     {
         return $this->getAvatarUrlAttribute();
