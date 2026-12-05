@@ -1,6 +1,7 @@
 <?php
 
 use App\Http\Controllers\Admin\AdminChatController;
+use App\Http\Controllers\Admin\SupportMediaController;
 use App\Http\Controllers\StorageProxyController;
 use App\Http\Controllers\TelegramLinkController;
 use App\Http\Middleware\EnsureUserIsAdmin;
@@ -25,6 +26,11 @@ Route::get('/telegram-link', TelegramLinkController::class)->name('telegram.link
 Route::get('/admin/chat/media/{message}', [AdminChatController::class, 'media'])
     ->middleware(['web', 'auth', EnsureUserIsAdmin::class])
     ->name('admin.chat.media');
+
+// Admin support — Telegram fayllari (rasm, ovoz, video, hujjat)
+Route::get('/admin/support/media/{message}', SupportMediaController::class)
+    ->middleware(['web', 'auth', EnsureUserIsAdmin::class])
+    ->name('admin.support.media');
 
 // R2 rasmlarini proxy orqali berish (R2_PUBLIC_URL bo'sh bo'lsa)
 Route::get('/media/{path}', [StorageProxyController::class, 'show'])

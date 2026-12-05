@@ -5,6 +5,8 @@ namespace App\Http\Controllers\Api;
 use App\Http\Controllers\Controller;
 use App\Http\Resources\ConversationResource;
 use App\Http\Resources\MessageResource;
+use App\Jobs\NotifySupportAboutAppMessage;
+use App\Services\Support\AppChatBridge;
 use App\Models\Conversation;
 use App\Models\Message;
 use App\Models\User;
@@ -152,6 +154,10 @@ class ChatController extends Controller
 
         $conversation->update(['last_message_at' => $message->created_at]);
         $message->load('sender:id,name');
+
+        if (AppChatBridge::isSupportConversation($conversation)) {
+            NotifySupportAboutAppMessage::dispatchAfterResponse($message->id);
+        }
 
         return response()->json([
             'message' => 'Xabar yuborildi',

@@ -60,7 +60,7 @@ class TelegramBotResource extends Resource
                     ->label('Admin Chat ID')
                     ->placeholder('Masalan: 123456789')
                     ->numeric()
-                    ->helperText('Support bot uchun: admin Telegram chat ID. Botga yozib /getUpdates orqali oling.')
+                    ->helperText('Support bot: foydalanuvchi xabarlari shu chatga keladi, reply qilib javob berasiz. ID ni @userinfobot orqali bilish mumkin.')
                     ->visible(fn ($get) => $get('bot_type') === BotType::Support->value),
             ]);
     }

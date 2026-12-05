@@ -34,6 +34,22 @@ class ChatMediaService
         ];
     }
 
+    /**
+     * Tayyor baytlardan rasm saqlash (masalan, Telegram'dan yuklab olingan rasm).
+     */
+    public function storeImageContents(string $contents, int $conversationId, string $ext = 'jpg', string $mime = 'image/jpeg'): array
+    {
+        $path = "{$this->pathPrefix}/{$conversationId}/images/" . Str::uuid() . '.' . $ext;
+
+        Storage::disk($this->disk)->put($path, $contents);
+
+        return [
+            'path' => $path,
+            'disk' => $this->disk,
+            'mime' => $mime,
+        ];
+    }
+
     public function uploadVoice(UploadedFile $file, int $conversationId): array
     {
         $ext = $file->getClientOriginalExtension() ?: 'm4a';

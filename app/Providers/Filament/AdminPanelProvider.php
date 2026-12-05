@@ -10,8 +10,6 @@ use Filament\Pages\Dashboard;
 use Filament\Panel;
 use Filament\PanelProvider;
 use Filament\Support\Colors\Color;
-use Filament\Widgets\AccountWidget;
-use Filament\Widgets\FilamentInfoWidget;
 use Illuminate\Cookie\Middleware\AddQueuedCookiesToResponse;
 use Illuminate\Cookie\Middleware\EncryptCookies;
 use Illuminate\Foundation\Http\Middleware\VerifyCsrfToken;
@@ -30,22 +28,27 @@ class AdminPanelProvider extends PanelProvider
             ->login()
             ->authGuard('web')
             ->authPasswordBroker('users')
+            ->brandName('Avto Vodiy')
             ->colors([
                 'primary' => Color::Amber,
+            ])
+            ->sidebarCollapsibleOnDesktop()
+            ->navigationGroups([
+                'E\'lonlar',
+                'Moderatsiya',
+                'Boshqaruv',
+                'Reklamalar',
+                'Sozlamalar',
             ])
             ->discoverResources(in: app_path('Filament/Resources'), for: 'App\Filament\Resources')
             ->discoverPages(in: app_path('Filament/Pages'), for: 'App\Filament\Pages')
             ->pages([
                 Dashboard::class,
-                \App\Filament\Pages\Chat::class,
+                \App\Filament\Pages\Inbox::class,
                 \App\Filament\Pages\AvtoVodiyProfile::class,
                 \App\Filament\Pages\ElonListPage::class,
             ])
             ->discoverWidgets(in: app_path('Filament/Widgets'), for: 'App\Filament\Widgets')
-            ->widgets([
-                AccountWidget::class,
-                FilamentInfoWidget::class,
-            ])
             ->middleware([
                 EncryptCookies::class,
                 AddQueuedCookiesToResponse::class,

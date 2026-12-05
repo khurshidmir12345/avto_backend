@@ -3,6 +3,8 @@
 namespace App\Console\Commands;
 
 use App\Models\TelegramBot;
+use App\Enums\BotType;
+use App\Services\Support\SupportBotService;
 use App\Services\TelegramBotService;
 use Illuminate\Console\Command;
 use Illuminate\Support\Facades\Http;
@@ -13,12 +15,12 @@ class TelegramPollCommand extends Command
 
     protected $description = 'Lokal uchun: webhook o\'chirib, long polling ishlatadi';
 
-    public function handle(TelegramBotService $service): int
+    public function handle(TelegramBotService $service, SupportBotService $supportService): int
     {
         $bot = TelegramBot::where('bot_type', $this->option('bot'))->first();
 
         if (!$bot) {
-            $this->error('Bot topilmadi. Admin panelda set_profile_bot qo\'shing.');
+            $this->error('Bot topilmadi: ' . $this->option('bot'));
             return self::FAILURE;
         }
 
@@ -45,7 +47,10 @@ class TelegramPollCommand extends Command
 
             foreach ($results as $update) {
                 $offset = $update['update_id'] + 1;
-                $service->handleSetProfileBotMessage($update);
+                match ($bot->bot_type) {
+                    BotType::Support => $supportService->handleUpdate($bot, $update),
+                    default => $service->handleSetProfileBotMessage($update),
+                };
             }
 
             usleep(100_000);
