@@ -29,8 +29,8 @@ class UpdateMoshinaElonRequest extends FormRequest
             'narx' => ['sometimes', 'numeric', 'min:' . ($config['narx_min'] ?? 0)],
             'valyuta' => ['sometimes', 'in:' . implode(',', Valyuta::fromConfig())],
             'rang' => ['nullable', 'string', 'max:' . ($config['rang_max'] ?? 50)],
-            'yoqilgi_turi' => ['sometimes', 'in:' . implode(',', YoqilgiTuri::fromConfig())],
-            'uzatish_qutisi' => ['sometimes', 'in:' . implode(',', UzatishQutisi::fromConfig())],
+            'yoqilgi_turi' => ['nullable', 'in:' . implode(',', YoqilgiTuri::fromConfig())],
+            'uzatish_qutisi' => ['nullable', 'in:' . implode(',', UzatishQutisi::fromConfig())],
             'kraska_holati' => ['nullable', 'string', 'max:' . ($config['kraska_holati_max'] ?? 255)],
             'shahar' => ['sometimes', 'string', 'max:' . ($config['shahar_max'] ?? 100)],
             // Mashinani ko'rish joyi: ikkalasi birga yuboriladi (O'zbekiston chegarasi atrofida)

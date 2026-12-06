@@ -28,10 +28,11 @@ class StoreMoshinaElonRequest extends FormRequest
             'narx' => ['required', 'numeric', 'min:' . ($config['narx_min'] ?? 0)],
             'valyuta' => ['required', 'in:' . implode(',', Valyuta::fromConfig())],
             'rang' => ['nullable', 'string', 'max:' . ($config['rang_max'] ?? 50)],
-            'yoqilgi_turi' => ['required', 'in:' . implode(',', YoqilgiTuri::fromConfig())],
-            'uzatish_qutisi' => ['required', 'in:' . implode(',', UzatishQutisi::fromConfig())],
+            'yoqilgi_turi' => ['nullable', 'in:' . implode(',', YoqilgiTuri::fromConfig())],
+            'uzatish_qutisi' => ['nullable', 'in:' . implode(',', UzatishQutisi::fromConfig())],
             'kraska_holati' => ['nullable', 'string', 'max:' . ($config['kraska_holati_max'] ?? 255)],
-            'shahar' => ['required', 'string', 'max:' . ($config['shahar_max'] ?? 100)],
+            // Yangi ilova shaharni so'ramaydi — xaritada tanlangan joydan aniqlanadi
+            'shahar' => ['nullable', 'required_without:latitude', 'string', 'max:' . ($config['shahar_max'] ?? 100)],
             // Mashinani ko'rish joyi: ikkalasi birga yuboriladi (O'zbekiston chegarasi atrofida)
             'latitude' => ['nullable', 'numeric', 'between:37,46', 'required_with:longitude'],
             'longitude' => ['nullable', 'numeric', 'between:55,74', 'required_with:latitude'],
@@ -58,7 +59,7 @@ class StoreMoshinaElonRequest extends FormRequest
             'valyuta.in' => 'Valyuta faqat USD yoki UZS bo\'lishi mumkin',
             'yoqilgi_turi.in' => 'Yoqilg\'i turi noto\'g\'ri',
             'uzatish_qutisi.in' => 'Uzatish qutisi faqat mexanika yoki avtomat',
-            'shahar.required' => 'Shahar kiritilishi shart',
+            'shahar.required_without' => 'Mashinani ko\'rish joyini xaritadan tanlang',
             'telefon.required' => 'Telefon raqam kiritilishi shart',
             'telefon.regex' => 'Telefon raqam formati: 998XXXXXXXXX',
         ];

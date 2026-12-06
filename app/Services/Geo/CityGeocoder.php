@@ -113,6 +113,36 @@ class CityGeocoder
         return null;
     }
 
+    /** To'g'ri yozilishi oddiy bosh harfdan farq qiladigan nomlar. */
+    private const LABELS = [
+        'bogdod' => "Bog'dod", 'dangara' => "Dang'ara", 'toshloq' => 'Toshloq', 'qoshtepa' => "Qo'shtepa",
+        'uchkoprik' => "Uchko'prik", 'margilon' => "Marg'ilon", 'qoqon' => "Qo'qon", 'honobod' => 'Xonobod',
+        'pahtaobod' => 'Paxtaobod', 'qorgontepa' => "Qo'rg'ontepa", 'uchqorgon' => "Uchqo'rg'on",
+        'yangiqorgon' => "Yangiqo'rg'on", 'toraqorgon' => "To'raqo'rg'on", 'ishtihon' => 'Ishtixon',
+        'kattaqorgon' => "Kattaqo'rg'on", 'yakabog' => "Yakkabog'", 'guzor' => "G'uzor", 'fargona' => "Farg'ona",
+        'buhoro' => 'Buxoro', 'qashqadaryo' => 'Qarshi', 'surhondaryo' => 'Termiz', 'horazm' => 'Urganch',
+        'qoraqalpogiston' => 'Nukus', 'jizzah' => 'Jizzax', 'sirdaryo' => 'Guliston',
+    ];
+
+    /**
+     * Koordinataga eng yaqin shahar/tuman nomi (e'londagi "shahar" uchun).
+     */
+    public function nearestName(float $lat, float $lng): string
+    {
+        $best = null;
+        $bestDistance = INF;
+        foreach (self::PLACES as [$names, $placeLat, $placeLng]) {
+            // Taxminiy masofa (km): bu kenglikda 1° uzunlik ≈ 85 km
+            $distance = hypot(($lat - $placeLat) * 111, ($lng - $placeLng) * 85);
+            if ($distance < $bestDistance) {
+                $bestDistance = $distance;
+                $best = $names[0];
+            }
+        }
+
+        return self::LABELS[$best] ?? ucfirst((string) $best);
+    }
+
     public static function normalize(string $text): string
     {
         $text = mb_strtolower($text, 'UTF-8');

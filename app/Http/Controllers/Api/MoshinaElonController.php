@@ -2,6 +2,7 @@
 
 namespace App\Http\Controllers\Api;
 
+use App\Exceptions\DuplicateElonException;
 use App\Http\Controllers\Controller;
 use App\Http\Requests\MoshinaElon\MyElonlarRequest;
 use App\Http\Requests\MoshinaElon\StoreMoshinaElonRequest;
@@ -123,6 +124,12 @@ class MoshinaElonController extends Controller
                 'message' => 'E\'lon muvaffaqiyatli yaratildi',
                 'elon' => new MoshinaElonResource($elon),
             ], 201);
+        } catch (DuplicateElonException $e) {
+            return response()->json([
+                'message' => 'Bu mashina uchun e\'loningiz allaqachon bor. Uni «Mening e\'lonlarim» bo\'limida ko\'rishingiz mumkin.',
+                'code' => 'duplicate_elon',
+                'existing_id' => $e->existing->id,
+            ], 409);
         } catch (\RuntimeException $e) {
             if ($e->getMessage() === 'Balans yetarli emas') {
                 return response()->json([

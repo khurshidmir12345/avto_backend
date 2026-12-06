@@ -3,6 +3,7 @@
 namespace App\Services;
 
 use App\Enums\ElonStatus;
+use App\Exceptions\DuplicateElonException;
 use App\Jobs\DeleteElonFromTelegramChannelJob;
 use App\Jobs\SendElonToTelegramChannelJob;
 use App\Jobs\SendElonToUserChannelsJob;
@@ -24,6 +25,21 @@ class MoshinaElonService
 
     public function create(User $user, array $data): MoshinaElon
     {
+        $data['marka'] = trim(preg_replace('/\s+/u', ' ', $data['marka']));
+
+        // Pul yechilishidan oldin: shu mashina allaqachon joylanganmi?
+        $existing = $this->findDuplicate($user, $data);
+        if ($existing !== null) {
+            throw new DuplicateElonException($existing);
+        }
+
+        if (empty($data['shahar']) && isset($data['latitude'], $data['longitude'])) {
+            $data['shahar'] = $this->geocoder->nearestName((float) $data['latitude'], (float) $data['longitude']);
+        }
+        if (empty($data['rang'])) {
+            $data['rang'] = $this->guessColor($data['tavsif'] ?? null);
+        }
+
         $elon = DB::transaction(function () use ($user, $data) {
             $price = ElonPrice::getElonCreatePrice();
             $this->balanceService->addDebit(
@@ -70,6 +86,53 @@ class MoshinaElonService
     {
         DeleteElonFromTelegramChannelJob::dispatch($elon->id);
         $elon->delete();
+    }
+
+    /**
+     * Bir xil mashina: shu foydalanuvchining faol e'loni, nomi, yili va probegi bir xil.
+     * Narx hisobga olinmaydi — narxni o'zgartirib qayta joylash ham takror.
+     */
+    private function findDuplicate(User $user, array $data): ?MoshinaElon
+    {
+        $name = mb_strtolower(trim($data['marka'] . ' ' . ($data['model'] ?? '')));
+
+        return $user->moshinaElons()
+            ->where('holati', ElonStatus::Active->value)
+            ->where('yil', $data['yil'])
+            ->where('probeg', $data['probeg'])
+            ->whereRaw("LOWER(TRIM(CONCAT(marka, ' ', COALESCE(model, '')))) = ?", [$name])
+            ->latest()
+            ->first();
+    }
+
+    /**
+     * Izohdagi rang so'zidan ("oq, gaz-benzin, avtomat") mashina rangini topadi —
+     * xaritadagi belgi shu rangda chiziladi.
+     */
+    private function guessColor(?string $text): ?string
+    {
+        $colors = [
+            'Oq' => ['oq', 'oqrang', 'beliy', 'belaya', 'white'],
+            'Qora' => ['qora', 'cherniy', 'chernaya', 'black'],
+            'Kumush' => ['kumush', 'kumushrang', 'serebro', 'serebristiy', 'silver'],
+            'Kulrang' => ['kulrang', 'seriy', 'mokriy', 'asfalt', 'grey', 'gray'],
+            'Qizil' => ['qizil', 'krasniy', 'vishnya', 'bordo', 'red'],
+            "Ko'k" => ['kok', 'havorang', 'moviy', 'siniy', 'goluboy', 'blue'],
+            'Yashil' => ['yashil', 'zeleniy', 'green'],
+            'Sariq' => ['sariq', 'jeltiy', 'oltin', 'oltinrang'],
+            'Jigarrang' => ['jigarrang', 'korichneviy', 'shokolad'],
+            'Bej' => ['bej', 'bejeviy', 'qaymoqrang'],
+        ];
+        $words = explode(' ', CityGeocoder::normalize((string) $text));
+        foreach ($words as $word) {
+            foreach ($colors as $name => $variants) {
+                if (in_array($word, array_map([CityGeocoder::class, 'normalize'], $variants), true)) {
+                    return $name;
+                }
+            }
+        }
+
+        return null;
     }
 
     /**
