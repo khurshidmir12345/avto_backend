@@ -32,6 +32,10 @@ class StoreMoshinaElonRequest extends FormRequest
             'uzatish_qutisi' => ['required', 'in:' . implode(',', UzatishQutisi::fromConfig())],
             'kraska_holati' => ['nullable', 'string', 'max:' . ($config['kraska_holati_max'] ?? 255)],
             'shahar' => ['required', 'string', 'max:' . ($config['shahar_max'] ?? 100)],
+            // Mashinani ko'rish joyi: ikkalasi birga yuboriladi (O'zbekiston chegarasi atrofida)
+            'latitude' => ['nullable', 'numeric', 'between:37,46', 'required_with:longitude'],
+            'longitude' => ['nullable', 'numeric', 'between:55,74', 'required_with:latitude'],
+            'location_address' => ['nullable', 'string', 'max:255'],
             'telefon' => ['required', 'string', 'regex:' . ($config['telefon_regex'] ?? '/^998[0-9]{9}$/')],
             'tavsif' => ['nullable', 'string', 'max:' . ($config['tavsif_max'] ?? 5000)],
             'bank_kredit' => ['nullable', 'boolean'],

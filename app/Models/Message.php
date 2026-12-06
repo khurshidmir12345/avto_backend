@@ -14,6 +14,7 @@ class Message extends Model
     protected $fillable = [
         'conversation_id',
         'sender_id',
+        'elon_id',
         'body',
         'type',
         'media_path',
@@ -32,6 +33,11 @@ class Message extends Model
     public function conversation(): BelongsTo
     {
         return $this->belongsTo(Conversation::class);
+    }
+
+    public function elon(): BelongsTo
+    {
+        return $this->belongsTo(MoshinaElon::class, 'elon_id');
     }
 
     public function sender(): BelongsTo

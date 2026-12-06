@@ -23,6 +23,10 @@ class MoshinaElon extends Model
         'uzatish_qutisi',
         'kraska_holati',
         'shahar',
+        'latitude',
+        'longitude',
+        'location_address',
+        'location_approx',
         'telefon',
         'tavsif',
         'holati',
@@ -38,6 +42,9 @@ class MoshinaElon extends Model
             'general' => 'boolean',
             'yil' => 'integer',
             'probeg' => 'integer',
+            'latitude' => 'float',
+            'longitude' => 'float',
+            'location_approx' => 'boolean',
         ];
     }
 
@@ -86,5 +93,25 @@ class MoshinaElon extends Model
     public function getFormattedProbegAttribute(): string
     {
         return number_format($this->probeg, 0, '.', ' ') . ' km';
+    }
+
+    /**
+     * Chatda ko'rsatiladigan qisqa e'lon kartasi.
+     */
+    public function toChatCard(): array
+    {
+        $image = $this->relationLoaded('images') ? $this->images->sortBy('sort_order')->first() : null;
+
+        return [
+            'id' => $this->id,
+            'user_id' => $this->user_id,
+            'marka' => $this->marka,
+            'model' => $this->model,
+            'yil' => $this->yil,
+            'narx' => $this->narx,
+            'valyuta' => $this->valyuta,
+            'holati' => $this->holati,
+            'thumb' => $image?->thumb_url,
+        ];
     }
 }

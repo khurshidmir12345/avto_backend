@@ -10,6 +10,7 @@ use App\Models\ElonPrice;
 use App\Models\MoshinaElon;
 use App\Models\User;
 use App\Repositories\MoshinaElonRepository;
+use App\Services\Geo\CityGeocoder;
 use Illuminate\Support\Facades\DB;
 
 class MoshinaElonService
@@ -17,7 +18,8 @@ class MoshinaElonService
     public function __construct(
         private readonly MoshinaElonRepository $repository,
         private readonly CarImageService $carImageService,
-        private readonly BalanceService $balanceService
+        private readonly BalanceService $balanceService,
+        private readonly CityGeocoder $geocoder
     ) {}
 
     public function create(User $user, array $data): MoshinaElon
@@ -32,6 +34,7 @@ class MoshinaElonService
 
             $imageIds = $data['image_ids'] ?? [];
             unset($data['image_ids']);
+            $data = $this->normalizeLocation($data);
 
             $elon = $user->moshinaElons()->create($data);
 
@@ -53,7 +56,7 @@ class MoshinaElonService
     public function update(MoshinaElon $elon, array $data): MoshinaElon
     {
         $oldStatus = $elon->holati;
-        $elon->update($data);
+        $elon->update($this->normalizeLocation($data, $elon));
 
         $newStatus = $elon->holati;
         if ($oldStatus !== $newStatus && in_array($newStatus, [ElonStatus::Sold->value, ElonStatus::Inactive->value])) {
@@ -67,5 +70,32 @@ class MoshinaElonService
     {
         DeleteElonFromTelegramChannelJob::dispatch($elon->id);
         $elon->delete();
+    }
+
+    /**
+     * Foydalanuvchi joyni xaritadan tanlagan bo'lsa — u aniq joy hisoblanadi.
+     * Tanlamagan bo'lsa (masalan, eski ilova versiyasi) — shahar nomidan taxminiy joy olinadi.
+     */
+    private function normalizeLocation(array $data, ?MoshinaElon $existing = null): array
+    {
+        if (array_key_exists('latitude', $data) && $data['latitude'] !== null) {
+            $data['location_approx'] = false;
+
+            return $data;
+        }
+
+        $hasExactLocation = $existing && $existing->latitude !== null && ! $existing->location_approx;
+        $shahar = $data['shahar'] ?? null;
+
+        if (! $hasExactLocation && $shahar !== null && ($existing === null || $shahar !== $existing->shahar || $existing->latitude === null)) {
+            $point = $this->geocoder->geocode($shahar);
+            if ($point !== null) {
+                $data['latitude'] = $point['lat'];
+                $data['longitude'] = $point['lng'];
+                $data['location_approx'] = true;
+            }
+        }
+
+        return $data;
     }
 }

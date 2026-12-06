@@ -122,6 +122,7 @@ Route::post('/page-views', [PageViewController::class, 'store'])
 
 Route::prefix('elonlar')->group(function () {
     Route::get('/', [MoshinaElonController::class, 'index']);
+    Route::get('/map', [MoshinaElonController::class, 'map']);
     Route::get('/{moshinaElon}/images', [MoshinaElonController::class, 'images']);
     Route::get('/{moshinaElon}', [MoshinaElonController::class, 'show']);
 

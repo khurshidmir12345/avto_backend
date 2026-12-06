@@ -2,6 +2,10 @@
 
 return [
 
+    // Xarita endpointi bitta so'rovda qaytaradigan pinlar soni
+    'map_limit' => (int) env('ELON_MAP_LIMIT', 500),
+
+
     /*
     |--------------------------------------------------------------------------
     | E'lon holatlari

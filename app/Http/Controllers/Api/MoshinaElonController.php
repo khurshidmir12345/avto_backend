@@ -48,6 +48,63 @@ class MoshinaElonController extends Controller
         );
     }
 
+    /**
+     * GET /api/elonlar/map — xaritadagi pinlar (narx, mashina va birinchi rasm).
+     */
+    public function map(Request $request): JsonResponse
+    {
+        $request->validate([
+            'min_lat' => ['nullable', 'numeric', 'between:-90,90', 'required_with:max_lat,min_lng,max_lng'],
+            'max_lat' => ['nullable', 'numeric', 'between:-90,90', 'required_with:min_lat'],
+            'min_lng' => ['nullable', 'numeric', 'between:-180,180', 'required_with:max_lng'],
+            'max_lng' => ['nullable', 'numeric', 'between:-180,180', 'required_with:min_lng'],
+        ]);
+
+        $filters = $request->only([
+            'category_id', 'marka', 'model', 'search', 'shahar', 'yoqilgi_turi',
+            'narx_min', 'narx_max', 'yil_min', 'yil_max',
+        ]);
+
+        $bbox = $request->filled('min_lat') ? [
+            'min_lat' => (float) $request->min_lat,
+            'max_lat' => (float) $request->max_lat,
+            'min_lng' => (float) $request->min_lng,
+            'max_lng' => (float) $request->max_lng,
+        ] : null;
+
+        $query = $this->repository->getMapQuery($filters, $bbox);
+
+        if ($request->user()) {
+            $blockedIds = $request->user()->getBlockedUserIds();
+            if (! empty($blockedIds)) {
+                $query->whereNotIn('user_id', $blockedIds);
+            }
+        }
+
+        $limit = (int) config('moshina_elon.map_limit', 500);
+        $items = $query->limit($limit + 1)->get();
+        $truncated = $items->count() > $limit;
+
+        return response()->json([
+            'data' => $items->take($limit)->map(fn (MoshinaElon $e) => [
+                'id' => $e->id,
+                'lat' => (float) $e->latitude,
+                'lng' => (float) $e->longitude,
+                'approx' => (bool) $e->location_approx,
+                'marka' => $e->marka,
+                'model' => $e->model,
+                'yil' => $e->yil,
+                'probeg' => $e->probeg,
+                'narx' => $e->narx,
+                'valyuta' => $e->valyuta,
+                'rang' => $e->rang,
+                'shahar' => $e->shahar,
+                'thumb' => $e->images->first()?->thumb_url,
+            ])->values(),
+            'truncated' => $truncated,
+        ]);
+    }
+
     public function show(MoshinaElon $moshinaElon): JsonResponse
     {
         $moshinaElon->load(['user:id,name,phone,avatar_path,avatar_disk,telegram_username', 'category:id,name,slug,icon', 'images']);

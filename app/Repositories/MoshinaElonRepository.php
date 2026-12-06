@@ -35,6 +35,33 @@ class MoshinaElonRepository
         return $this->model->with($relations)->find($id);
     }
 
+    /**
+     * Xarita uchun: faqat koordinatasi bor faol e'lonlar, berilgan to'rtburchak ichida.
+     * Har biri uchun faqat birinchi rasm (thumb) yuklanadi.
+     *
+     * @param  array{min_lat: float, max_lat: float, min_lng: float, max_lng: float}|null  $bbox
+     */
+    public function getMapQuery(array $filters, ?array $bbox): Builder
+    {
+        $query = $this->model->newQuery()
+            ->select([
+                'id', 'marka', 'model', 'yil', 'probeg', 'narx', 'valyuta', 'rang',
+                'shahar', 'latitude', 'longitude', 'location_approx', 'created_at',
+            ])
+            ->with(['images' => fn ($q) => $q->orderBy('sort_order')->limit(1)])
+            ->where('holati', ElonStatus::Active->value)
+            ->whereNotNull('latitude')
+            ->whereNotNull('longitude')
+            ->latest();
+
+        if ($bbox !== null) {
+            $query->whereBetween('latitude', [$bbox['min_lat'], $bbox['max_lat']])
+                ->whereBetween('longitude', [$bbox['min_lng'], $bbox['max_lng']]);
+        }
+
+        return $this->applyFilters($query, $filters);
+    }
+
     private function applyFilters(Builder $query, array $filters): Builder
     {
         $filterMap = [

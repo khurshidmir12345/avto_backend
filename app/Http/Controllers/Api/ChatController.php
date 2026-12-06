@@ -9,6 +9,7 @@ use App\Jobs\NotifySupportAboutAppMessage;
 use App\Services\Support\AppChatBridge;
 use App\Models\Conversation;
 use App\Models\Message;
+use App\Models\MoshinaElon;
 use App\Models\User;
 use App\Services\ChatMediaService;
 use Illuminate\Http\JsonResponse;
@@ -47,6 +48,10 @@ class ChatController extends Controller
             })
             ->with(['userA:id,name,phone,avatar_path,avatar_disk', 'userB:id,name,phone,avatar_path,avatar_disk'])
             ->with(['messages' => fn ($q) => $q->latest()->limit(1)])
+            ->with(['lastElonMessage.elon.images'])
+            ->withCount(['messages as unread_count' => fn ($q) => $q
+                ->where('sender_id', '!=', $user->id)
+                ->where('read_at', false)])
             ->orderByDesc('last_message_at')
             ->get();
 
@@ -83,15 +88,15 @@ class ChatController extends Controller
         $perPage = min((int) $request->get('per_page', 30), 50);
 
         $messages = $conversation->messages()
-            ->with('sender:id,name')
+            ->with(['sender:id,name', 'elon.images'])
             ->latest()
             ->paginate($perPage);
 
-        $messages->getCollection()->each(function (Message $msg) use ($user) {
-            if ($msg->sender_id !== $user->id) {
-                $msg->update(['read_at' => true]);
-            }
-        });
+        // Suhbat ochildi — qarshi tomonning barcha o'qilmagan xabarlari o'qildi (bitta so'rov)
+        $conversation->messages()
+            ->where('sender_id', '!=', $user->id)
+            ->where('read_at', false)
+            ->update(['read_at' => true]);
 
         return MessageResource::collection($messages);
     }
@@ -114,7 +119,18 @@ class ChatController extends Controller
         }
 
         $body = $request->input('body', '');
-        $type = Message::TYPE_TEXT;
+
+        // Xabar qaysi e'lon haqida — e'lon suhbatdagi ikki tomondan biriga tegishli bo'lishi kerak
+        $request->validate(['elon_id' => ['nullable', 'integer']]);
+        $elonId = null;
+        if ($request->filled('elon_id')) {
+            $elonId = MoshinaElon::whereKey((int) $request->elon_id)
+                ->whereIn('user_id', [$conversation->user_a_id, $conversation->user_b_id])
+                ->value('id');
+            if ($elonId === null) {
+                return response()->json(['message' => 'E\'lon topilmadi'], 422);
+            }
+        }
 
         if ($request->hasFile('image')) {
             $rules = ChatMediaService::imageValidationRules();
@@ -123,6 +139,7 @@ class ChatController extends Controller
             $message = Message::create([
                 'conversation_id' => $conversation->id,
                 'sender_id' => $user->id,
+                'elon_id' => $elonId,
                 'body' => $body ?: null,
                 'type' => Message::TYPE_IMAGE,
                 'media_path' => $media['path'],
@@ -136,6 +153,7 @@ class ChatController extends Controller
             $message = Message::create([
                 'conversation_id' => $conversation->id,
                 'sender_id' => $user->id,
+                'elon_id' => $elonId,
                 'body' => null,
                 'type' => Message::TYPE_VOICE,
                 'media_path' => $media['path'],
@@ -147,13 +165,14 @@ class ChatController extends Controller
             $message = Message::create([
                 'conversation_id' => $conversation->id,
                 'sender_id' => $user->id,
+                'elon_id' => $elonId,
                 'body' => $body,
                 'type' => Message::TYPE_TEXT,
             ]);
         }
 
         $conversation->update(['last_message_at' => $message->created_at]);
-        $message->load('sender:id,name');
+        $message->load(['sender:id,name', 'elon.images']);
 
         if (AppChatBridge::isSupportConversation($conversation)) {
             NotifySupportAboutAppMessage::dispatchAfterResponse($message->id);

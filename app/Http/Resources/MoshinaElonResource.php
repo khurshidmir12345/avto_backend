@@ -36,6 +36,12 @@ class MoshinaElonResource extends JsonResource
             'uzatish_qutisi' => $this->uzatish_qutisi,
             'kraska_holati' => $this->kraska_holati,
             'shahar' => $this->shahar,
+            'location' => $this->latitude !== null && $this->longitude !== null ? [
+                'lat' => (float) $this->latitude,
+                'lng' => (float) $this->longitude,
+                'address' => $this->location_address,
+                'approx' => (bool) $this->location_approx,
+            ] : null,
             'telefon' => $this->telefon,
             'tavsif' => $this->tavsif,
             'holati' => $this->holati,

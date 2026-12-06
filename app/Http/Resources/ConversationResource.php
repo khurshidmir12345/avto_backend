@@ -13,10 +13,12 @@ class ConversationResource extends JsonResource
         $otherUser = $this->getOtherUser($currentUserId);
         $lastMessage = $this->messages->first();
 
-        $unreadCount = $this->messages()
+        $unreadCount = $this->unread_count ?? $this->messages()
             ->where('sender_id', '!=', $currentUserId)
             ->where('read_at', false)
             ->count();
+
+        $lastElon = $this->relationLoaded('lastElonMessage') ? $this->lastElonMessage?->elon : null;
 
         return [
             'id' => $this->id,
@@ -34,7 +36,9 @@ class ConversationResource extends JsonResource
                 'created_at' => $lastMessage->created_at?->toIso8601String(),
             ] : null,
             'last_message_at' => $this->last_message_at?->toIso8601String(),
-            'unread_count' => $unreadCount,
+            'unread_count' => (int) $unreadCount,
+            // Suhbatda oxirgi marta tilga olingan e'lon
+            'last_elon' => $lastElon?->toChatCard(),
         ];
     }
 }

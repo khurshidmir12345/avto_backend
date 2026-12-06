@@ -19,6 +19,8 @@ class MessageResource extends JsonResource
             'media_mime' => $this->media_mime,
             'read_at' => $this->read_at,
             'created_at' => $this->created_at?->toIso8601String(),
+            'elon_id' => $this->elon_id,
+            'elon' => $this->whenLoaded('elon', fn () => $this->elon?->toChatCard()),
             'sender' => $this->whenLoaded('sender', fn () => [
                 'id' => $this->sender->id,
                 'name' => $this->sender->name,
