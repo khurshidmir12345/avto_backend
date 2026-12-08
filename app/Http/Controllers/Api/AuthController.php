@@ -9,6 +9,7 @@ use App\Http\Requests\Auth\RegisterRequest;
 use App\Http\Requests\Auth\UpdateProfileRequest;
 use App\Http\Requests\Auth\VerifyOtpRequest;
 use App\Http\Resources\AuthUserResource;
+use App\Jobs\NotifyNewUserRegistered;
 use App\Models\OtpCode;
 use App\Models\User;
 use App\Services\Auth\PhoneAuthService;
@@ -131,7 +132,12 @@ class AuthController extends Controller
             ], 404);
         }
 
+        $isNew = !$user->isPhoneVerified();
         $user->update(['phone_verified_at' => now()]);
+
+        if ($isNew) {
+            NotifyNewUserRegistered::dispatchAfterResponse($user->id);
+        }
 
         if (!$user->welcome_bonus_received) {
             $user = $this->balanceService->giveWelcomeBonus($user);

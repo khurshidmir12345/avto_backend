@@ -36,6 +36,11 @@ return [
     ],
 
 
+    'telegram' => [
+        // Yangi ro'yxatdan o'tganlar haqida xabar boradigan kanal/guruh (bo'sh — o'chiq)
+        'signup_chat_id' => env('TELEGRAM_SIGNUP_CHAT_ID'),
+    ],
+
     'sms' => [
         'enabled' => (bool) env('SMS_ENABLED', false),
         'token' => env('SMS_TOKEN', ''),

@@ -3,6 +3,7 @@
 namespace App\Http\Controllers\Api;
 
 use App\Http\Controllers\Controller;
+use App\Jobs\NotifyNewUserRegistered;
 use App\Http\Requests\Auth\PhoneOtpVerifyRequest;
 use App\Http\Requests\Auth\PhoneRequest;
 use App\Http\Resources\AuthUserResource;
@@ -51,6 +52,10 @@ class PhoneAuthController extends Controller
     public function verifyOtp(PhoneOtpVerifyRequest $request): JsonResponse
     {
         $result = $this->auth->verifyOtp($request->validated('phone'), $request->validated('code'));
+
+        if ($result['is_new_user']) {
+            NotifyNewUserRegistered::dispatchAfterResponse($result['user']->id);
+        }
 
         return response()->json([
             'message' => $result['is_new_user'] ? 'Xush kelibsiz!' : 'Muvaffaqiyatli kirildi',
